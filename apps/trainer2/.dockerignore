@@ -5,3 +5,4 @@
 renv/library
 rsconnect
 .DS_Store
+**/.DS_Store

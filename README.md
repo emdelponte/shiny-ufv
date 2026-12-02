@@ -6,7 +6,7 @@ sozinho, sem precisar de Docker no seu computador.
 
 ```
 apps/
-  exemplo/          app de teste
+  trainer2/         TraineR2 (treino de estimativa de severidade)
     app.R           (ou ui.R + server.R)
     packages.txt    pacotes R, um por linha
     Dockerfile
@@ -19,7 +19,7 @@ docker-compose.yaml arquivo para a DTI
 
 1. Crie `apps/<nome>/` (nome em minúsculas, sem espaços nem acentos).
 2. Coloque ali o código do app e os dados que ele lê.
-3. Copie `Dockerfile` e `.dockerignore` de `apps/exemplo/`.
+3. Copie `Dockerfile` e `.dockerignore` de um app existente.
 4. Liste em `packages.txt` os pacotes que o app usa.
 5. Faça commit e push na branch `main`. O Actions constrói só esse app.
 

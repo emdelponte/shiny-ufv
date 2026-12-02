@@ -1,19 +1,13 @@
 # Arquivo para enviar à DTI/UFV. Só imagens prontas (image:), sem build:.
 # Imagens publicadas pelo GitHub Actions em ghcr.io/emdelponte.
-# Para cada novo app, copie o bloco "exemplo" e troque o nome.
+# Para cada novo app, copie o bloco do serviço e troque o nome.
 
 services:
-  exemplo:
-    image: ghcr.io/emdelponte/exemplo:latest
+  trainer2:
+    image: ghcr.io/emdelponte/trainer2:latest
     restart: unless-stopped
     expose:
       - "3838"          # porta em que o app escuta
     environment:
       TZ: America/Sao_Paulo
-    # Este app não grava dados, então não precisa de volume.
-    # Se um app precisar guardar arquivos, acrescente, por exemplo:
-    # volumes:
-    #   - exemplo_dados:/app/dados
-
-# volumes:
-#   exemplo_dados:
+    # O app não grava dados no servidor, então não precisa de volume.
