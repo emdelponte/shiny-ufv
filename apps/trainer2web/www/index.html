@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraineR2</title>
+<meta name="theme-color" content="#7caf7c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/*
+VOICE: calm field-guide trainer, same look as the Shiny version
+IDEA: a pocket severity-assessment card: one leaf, one slider
+PICTURE: the specimen image itself, large and centered
+COLOUR and TYPE: white ground, sage green #7caf7c, system sans
+LAYOUT: one phone-width column, bottom tab bar
+*/
+:root{color-scheme:light;--g:#7caf7c;--gd:#5e9460;--ink:#222;--mut:#999;--line:#e6e6e6;--blue:#3d7fd9;--orange:#e8912d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#fff;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:14px 16px;font-weight:600;font-size:18px}
+main{max-width:560px;margin:0 auto;padding:12px 16px 96px}
+.view{display:none}.view.on{display:block}
+h2{font-size:15px;color:var(--mut);font-weight:600;margin:18px 0 8px}
+p{margin:8px 0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--g);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:rgba(255,255,255,.7);font:inherit;font-size:12px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:56px}
+nav button.on{color:#fff}
+nav svg{width:24px;height:24px}
+.btn{display:block;width:100%;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:600;font-size:17px;padding:14px;cursor:pointer;min-height:48px}
+.btn:hover{background:var(--gd)}.btn.blue{background:var(--blue)}.btn.ghost{background:#fff;color:var(--gd);border:1.5px solid var(--g)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,nav button:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+select{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+label.lb{display:block;font-size:14px;color:#555;margin:14px 0 4px}
+input[type=range]{width:100%;accent-color:var(--g);height:36px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.modes label{border:1.5px solid var(--g);border-radius:10px;padding:10px;font-size:14px;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:48px}
+.modes input{accent-color:var(--g)}
+.modes label:has(input:checked){background:rgba(124,175,124,.14)}
+.splash{text-align:center;padding:30px 0}
+.splash img{width:min(290px,70vw);animation:pulse 2s infinite ease-in-out}
+@keyframes pulse{50%{transform:scale(1.02);opacity:.9}}
+@media(prefers-reduced-motion:reduce){.splash img{animation:none}}
+.count{text-align:center;color:var(--g);font-weight:600;font-size:14px;margin:4px 0 8px}
+.stage{min-height:200px;display:grid;place-items:center}
+.stage img{display:block;max-width:100%;max-height:50vh;width:auto;margin:0 auto}
+.empty{background:var(--blue);color:#fff;border-radius:999px;padding:4px 14px;font-size:14px}
+.fb{text-align:center;min-height:34px;margin:10px 0}
+.badge{display:inline-block;color:#fff;border-radius:999px;padding:4px 12px;font-size:15px;font-weight:600;margin:0 3px}
+.est{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.est .val{font-size:34px;font-weight:600;color:var(--gd);min-width:3.4ch;text-align:right;font-variant-numeric:tabular-nums}
+.est .val small{font-size:18px}
+.step{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--g);background:#fff;color:var(--gd);font-size:22px;cursor:pointer;flex:none}
+.kpi{text-align:center;padding:10px 0}
+.kpi .l{font-size:14px;color:#aaa;text-transform:uppercase;letter-spacing:1px}
+.kpi .v{font-size:54px;font-weight:900;color:var(--g);line-height:1.1}
+.kpi .s{font-size:14px;color:var(--mut)}
+.fig{position:relative;height:320px;margin:8px 0 16px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+ul.src{padding-left:20px;font-size:15px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;place-items:center;z-index:9;padding:24px}
+.dlg.on{display:grid}
+.dlg div{background:#fff;border-radius:14px;padding:20px;max-width:340px;width:100%}
+.dlg h3{margin:0 0 6px}
+.msg{font-size:14px;color:var(--mut);text-align:center;margin-top:8px;min-height:20px}
+</style>
+</head>
+<body>
+<header id="ttl">TraineR2 for mobile</header>
+<main>
+  <section class="view on" id="v-splash">
+    <div class="splash">
+      <img src="icon-512.png" alt="TraineR2 logo">
+      <p>Ready to sharpen your disease assessment skills?</p>
+      <button class="btn" id="enter" style="margin-top:24px">Enter App</button>
+    </div>
+  </section>
+
+  <section class="view" id="v-home">
+    <h2>Session Setup</h2>
+    <p>Select a disease folder, quantity and mode to begin.</p>
+    <select id="folder" aria-label="Disease"><option value="">— Select a disease —</option></select>
+    <div id="qtyBox" hidden>
+      <label class="lb" for="qty">Number of images (Total: <span id="tot">0</span>): <b id="qtyV">0</b></label>
+      <input type="range" id="qty" min="1" max="1" value="1">
+    </div>
+    <label class="lb">Practice Mode (with or without feedback):</label>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="train" checked> Training (instant feedback)</label>
+      <label><input type="radio" name="mode" value="evaluation"> Evaluation</label>
+    </div>
+    <button class="btn" id="start" style="margin-top:22px">Start Session</button>
+    <p class="msg" id="homeMsg"></p>
+  </section>
+
+  <section class="view" id="v-train">
+    <div class="count" id="count"></div>
+    <div class="stage" id="stage"><span class="empty">Select a disease and START</span></div>
+    <div class="fb" id="fb"></div>
+    <label class="lb" for="est">Severity %</label>
+    <div class="est">
+      <button class="step" id="minus" aria-label="Decrease 1">−</button>
+      <input type="range" id="est" min="0" max="100" step="1" value="0">
+      <button class="step" id="plus" aria-label="Increase 1">+</button>
+      <span class="val"><span id="estV">0</span><small>%</small></span>
+    </div>
+    <button class="btn" id="act">Submit Estimate</button>
+  </section>
+
+  <section class="view" id="v-res">
+    <div class="kpi"><div class="l">Global Accuracy</div><div class="v" id="kpi">0%</div><div class="s" id="kpiS">Lin's concordance correlation coefficient</div></div>
+    <div class="fig" id="fig"><svg id="plot" role="img" aria-label="Estimates versus actual severity"></svg></div>
+    <button class="btn" id="dl">Download Results (.xlsx)</button>
+    <p class="msg" id="dlMsg"></p>
+  </section>
+
+  <section class="view" id="v-info">
+    <h2 style="font-size:22px;color:var(--ink)">About TraineR2</h2>
+    <p>TraineR2 is an app designed to train users in the assessment of disease severity expressed as the percent area in actual images of organs (leaf or fruit) affected by lesions. It is intended for educational purposes.</p>
+    <p>If you want to contribute images (at least 40 images per disease) to this project, please contact Emerson Del Ponte – <a href="mailto:delponte@ufv.br">delponte@ufv.br</a></p>
+    <h2>Image Sources</h2>
+    <ul class="src">
+      <li>Apple Glomerella leaf spot (Moreira et al. 2018)</li>
+      <li>Citrus canker (Bock et al. 2009)</li>
+      <li>Citrus variegated chlorosis (Jesus et al. unpublished)</li>
+      <li>Coffee leaf rust (Romero-Benavides et al. unpublished)</li>
+      <li>Coffee brown-eye spot (Figueiredo et al. unpublished)</li>
+      <li>Eucalyptus Calonectria blight (Queiroz et al. 2023)</li>
+      <li>Gerbera Botrytis leaf blight (De Melo et al. 2020)</li>
+      <li>Grapevine anthracnose (Almança et al. unpublished)</li>
+      <li>Grapevine downy mildew (Almança et al. unpublished)</li>
+      <li>Maize Gibberella stalk rot (Paiva et al. unpublished)</li>
+      <li>Potato scab (Cazón et al. unpublished)</li>
+      <li>Pecan scab (Hilton et al. 2024)</li>
+      <li>Soybean rust (Franceschi et al. 2020)</li>
+      <li>Peanut leaf spot (Cazón et al. unpublished)</li>
+      <li>Peach leaf rust (Dolinski et al. 2017)</li>
+      <li>Sunflower head rot (Rothmann et al. unpublished)</li>
+      <li>Pecan brown spot (Coronel et al. unpublished)</li>
+      <li>Tomato powdery mildew (Webers et al. unpublished)</li>
+      <li>Wheat tan spot (Tomáz et al. 2026)</li>
+    </ul>
+    <a class="btn" href="mailto:delponte@ufv.br" style="text-align:center;text-decoration:none">Contact Support</a>
+  </section>
+</main>
+
+<nav id="nav" hidden>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>Home</button>
+  <button data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor"/></svg>Training</button>
+  <button data-v="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>Results</button>
+  <button data-v="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
+</nav>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div>
+  <h3>Session Ended</h3><p>All images assessed. Check Results tab.</p>
+  <button class="btn" id="toRes">See Results</button>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = { list: {}, folder: '', imgs: [], idx: 0, mode: 'train', data: [], t0: 0, fb: false, active: false };
+
+// ---- severity from file name, e.g. "10.71.png" -> 10.71
+const sev = f => parseFloat(f.replace(/\.[a-z]+$/i, '')) || 0;
+const imgUrl = (folder, f) => 'images/' + encodeURIComponent(folder) + '/' + encodeURIComponent(f);
+
+// ---- Lin's concordance correlation coefficient (same as epiR::epi.ccc)
+function linCCC(x, y) {
+  const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n;
+  let sx = 0, sy = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { const dx = x[i] - mx, dy = y[i] - my; sx += dx * dx; sy += dy * dy; sxy += dx * dy; }
+  sx /= n; sy /= n; sxy /= n;
+  return 2 * sxy / (sx + sy + (mx - my) ** 2);
+}
+
+// ---- views
+function show(v) {
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'res') renderResults();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
+$('enter').addEventListener('click', () => { $('nav').hidden = false; show('home'); });
+
+// ---- image list
+fetch('images.json').then(r => r.json()).then(list => {
+  S.list = list;
+  Object.keys(list).sort().forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; $('folder').append(o); });
+}).catch(() => { $('homeMsg').textContent = 'Could not load the image list.'; });
+
+$('folder').addEventListener('change', () => {
+  const n = (S.list[$('folder').value] || []).length;
+  $('qtyBox').hidden = !n;
+  $('tot').textContent = n; $('qty').max = n; $('qty').value = Math.min(n, 20); $('qtyV').textContent = $('qty').value;
+});
+$('qty').addEventListener('input', () => { $('qtyV').textContent = $('qty').value; });
+
+// ---- session
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+$('start').addEventListener('click', () => {
+  const f = $('folder').value;
+  if (!f) { $('homeMsg').textContent = 'Select a disease first.'; return; }
+  $('homeMsg').textContent = '';
+  S.folder = f; S.imgs = shuffle(S.list[f]).slice(0, +$('qty').value);
+  S.idx = 0; S.data = []; S.fb = false; S.active = true;
+  S.mode = document.querySelector('input[name=mode]:checked').value;
+  show('train'); loadImage();
+});
+
+function setEst(v) { v = Math.max(0, Math.min(100, Math.round(v))); $('est').value = v; $('estV').textContent = v; }
+$('est').addEventListener('input', () => setEst(+$('est').value));
+$('minus').addEventListener('click', () => setEst(+$('est').value - 1));
+$('plus').addEventListener('click', () => setEst(+$('est').value + 1));
+
+function loadImage() {
+  const f = S.imgs[S.idx];
+  $('count').textContent = S.folder + ' - Image ' + (S.idx + 1) + ' of ' + S.imgs.length;
+  const img = new Image(); img.alt = 'Specimen ' + (S.idx + 1);
+  img.src = imgUrl(S.folder, f);
+  $('stage').replaceChildren(img);
+  if (S.imgs[S.idx + 1]) new Image().src = imgUrl(S.folder, S.imgs[S.idx + 1]); // preload next
+  setEst(0); S.fb = false; renderAction(); $('fb').replaceChildren();
+  S.t0 = performance.now();
+}
+
+function renderAction() {
+  const b = $('act');
+  if (S.mode === 'train' && S.fb) { b.textContent = 'Next Image'; b.className = 'btn blue'; }
+  else { b.textContent = 'Submit Estimate'; b.className = 'btn'; }
+}
+
+const pad = n => String(n).padStart(2, '0');
+const stamp = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+function badge(text, color) { const s = document.createElement('span'); s.className = 'badge'; s.style.background = color; s.textContent = text; return s; }
+
+$('act').addEventListener('click', () => {
+  if (!S.active) { show('home'); return; }
+  if (S.mode === 'train' && S.fb) { next(); return; }
+  const est = +$('est').value, act = sev(S.imgs[S.idx]);
+  S.data.push({ Attempt: S.data.length + 1, Estimate: est, Actual: act,
+    TimeTaken: Math.round((performance.now() - S.t0) / 10) / 100, Timestamp: stamp(new Date()) });
+  if (S.mode === 'train') {
+    S.fb = true; renderAction();
+    $('fb').replaceChildren(badge('Actual: ' + act + '%', 'var(--orange)'), badge('Yours: ' + est + '%', 'var(--blue)'));
+  } else next();
+});
+
+function next() {
+  if (S.idx < S.imgs.length - 1) { S.idx++; loadImage(); return; }
+  S.active = false; S.fb = false; renderAction(); $('fb').replaceChildren();
+  const e = document.createElement('span'); e.className = 'empty'; e.textContent = 'Select a disease and START';
+  $('stage').replaceChildren(e); $('count').textContent = '';
+  $('dlg').classList.add('on');
+}
+$('toRes').addEventListener('click', () => { $('dlg').classList.remove('on'); show('res'); });
+
+// ---- results
+function renderResults() {
+  const d = S.data;
+  let k = '0%';
+  if (d.length >= 2) {
+    const r = linCCC(d.map(x => x.Estimate), d.map(x => x.Actual));
+    k = isFinite(r) ? Math.max(0, Math.round(r * 1000) / 10) + '%' : '--%';
+  }
+  $('kpi').textContent = k;
+  $('kpiS').textContent = d.length ? d.length + ' estimate' + (d.length > 1 ? 's' : '') + ' · Lin\'s concordance (CCC)' : 'No estimates yet';
+  drawPlot();
+}
+const plot = $('plot');
+function drawPlot() {
+  const W = plot.clientWidth, H = plot.clientHeight;
+  if (!W || !H) return;
+  const m = { l: 44, r: 12, t: 10, b: 40 }, w = W - m.l - m.r, h = H - m.t - m.b;
+  const X = v => m.l + v / 100 * w, Y = v => m.t + h - v / 100 * h;
+  let s = '';
+  for (const t of [0, 25, 50, 75, 100]) {
+    s += `<line x1="${X(0)}" x2="${X(100)}" y1="${Y(t)}" y2="${Y(t)}" stroke="#f0f0f0"/><line y1="${Y(0)}" y2="${Y(100)}" x1="${X(t)}" x2="${X(t)}" stroke="#f0f0f0"/>`;
+    s += `<text x="${X(t)}" y="${Y(0) + 16}" font-size="12" fill="#888" text-anchor="middle">${t}</text><text x="${m.l - 8}" y="${Y(t) + 4}" font-size="12" fill="#888" text-anchor="end">${t}</text>`;
+  }
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(100)}" y2="${Y(100)}" stroke="#ccc" stroke-dasharray="5 4"/>`;
+  for (const p of S.data) s += `<circle cx="${X(p.Actual)}" cy="${Y(p.Estimate)}" r="6" fill="#7caf7c" fill-opacity=".7"/>`;
+  s += `<text x="${m.l + w / 2}" y="${H - 4}" font-size="11" fill="#aaa" text-anchor="middle">Actual Severity (%)</text>`;
+  s += `<text transform="translate(12 ${m.t + h / 2}) rotate(-90)" font-size="11" fill="#aaa" text-anchor="middle">Your Estimate (%)</text>`;
+  plot.innerHTML = s;
+}
+const ro = new ResizeObserver(drawPlot); ro.observe(plot);
+
+// ---- minimal .xlsx writer (stored zip, no library)
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = b => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const u16 = v => [v & 255, v >> 8 & 255], u32 = v => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255];
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), db = enc.encode(text), c = crc32(db);
+    const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0)];
+    const lh = new Uint8Array([...u32(0x04034b50), ...common]);
+    cd.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    parts.push(lh, nb, db); off += lh.length + nb.length + db.length;
+  }
+  const cdSize = cd.reduce((a, b) => a + b.length, 0), n = files.length;
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(n), ...u16(n), ...u32(cdSize), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...cd, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+function xlsx(rows, cols) {
+  const L = i => String.fromCharCode(65 + i);
+  const cell = (v, r, i) => typeof v === 'number' ? `<c r="${L(i)}${r}"><v>${v}</v></c>` : `<c r="${L(i)}${r}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`;
+  const all = [cols, ...rows.map(o => cols.map(c => o[c]))];
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+    all.map((r, j) => `<row r="${j + 1}">` + r.map((v, i) => cell(v, j + 1, i)).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const R = 'http://schemas.openxmlformats.org/';
+  return zip([
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${R}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${R}package/2006/relationships"><Relationship Id="rId1" Type="${R}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${R}spreadsheetml/2006/main" xmlns:r="${R}officeDocument/2006/relationships"><sheets><sheet name="Results" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${R}package/2006/relationships"><Relationship Id="rId1" Type="${R}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+    ['xl/worksheets/sheet1.xml', sheet]
+  ]);
+}
+if (typeof module !== 'undefined') module.exports = { xlsx, linCCC, sev };
+
+$('dl').addEventListener('click', async () => {
+  const msg = $('dlMsg');
+  if (!S.data.length) { msg.textContent = 'No results yet.'; return; }
+  const d = new Date(), name = 'trainer_results_' + stamp(d).replace(/[-: ]/g, (c) => c === ' ' ? '_' : '') + '.xlsx';
+  const blob = xlsx(S.data, ['Attempt', 'Estimate', 'Actual', 'TimeTaken', 'Timestamp']);
+  msg.textContent = '';
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); } catch (e) { if (e && e.code !== 'declined') msg.textContent = 'Download not available here.'; } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+
+// ---- offline cache when served normally (ignored inside sandboxed previews)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('service-worker.js').catch(() => {});
+}
+}
+</script>
+</body>
+</html>
