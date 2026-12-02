@@ -1,0 +1,82 @@
+name: Construir e publicar imagens
+
+# Constrói uma imagem por pasta em apps/ e publica em ghcr.io.
+# Num push, só reconstrói os apps cuja pasta mudou.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**']
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'Pasta em apps/ a construir (deixe vazio para todos)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  detectar:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.lista.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: lista
+        env:
+          EVENTO: ${{ github.event_name }}
+          APP_PEDIDO: ${{ inputs.app }}
+          ANTES: ${{ github.event.before }}
+          DEPOIS: ${{ github.sha }}
+        run: |
+          todos() { find apps -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -rn1 basename; }
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            if [ -n "$APP_PEDIDO" ]; then apps="$APP_PEDIDO"; else apps=$(todos); fi
+          elif [ -z "$ANTES" ] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            apps=$(todos)
+          else
+            apps=$(git diff --name-only "$ANTES" "$DEPOIS" -- apps/ | cut -d/ -f2 | sort -u)
+          fi
+          json=$(for a in $apps; do [ -f "apps/$a/Dockerfile" ] && echo "$a"; done | jq -R . | jq -sc .)
+          echo "Apps a construir: $json"
+          echo "apps=$json" >> "$GITHUB_OUTPUT"
+
+  construir:
+    needs: detectar
+    if: needs.detectar.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.detectar.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: nome
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          dono="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "imagem=ghcr.io/${dono}/${APP,,}" >> "$GITHUB_OUTPUT"
+          echo "curto=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/${{ matrix.app }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.nome.outputs.imagem }}:latest
+            ${{ steps.nome.outputs.imagem }}:${{ steps.nome.outputs.curto }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
