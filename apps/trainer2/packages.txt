@@ -1,2 +1,9 @@
 # Pacotes R usados pelo app (um por linha). O shiny já é instalado sempre.
-bslib
+shinyMobile
+ggplot2
+DT
+epiR
+httr
+jsonlite
+dplyr
+openxlsx
