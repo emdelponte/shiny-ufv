@@ -6,7 +6,7 @@ sozinho, sem precisar de Docker no seu computador.
 
 ```
 apps/
-  trainer2/         TraineR2 (treino de estimativa de severidade)
+  trainer2/         TraineR2 (HTML + JS, servido por nginx)
     app.R           (ou ui.R + server.R)
     packages.txt    pacotes R, um por linha
     Dockerfile
@@ -15,11 +15,18 @@ docker-compose.yaml arquivo para a DTI
 .github/workflows/build.yml
 ```
 
+## Dois tipos de app
+
+- **Shiny (R):** `app.R` + `packages.txt` + Dockerfile baseado em `rocker/r-ver`.
+  Cada container roda um processo R (~130 MB ou mais de memória).
+- **Estático (HTML + JS):** pasta `www/` + `nginx.conf` + Dockerfile com nginx.
+  Usa ~5 MB de memória; todo o cálculo roda no navegador. Exemplo: `trainer2`.
+
 ## Adicionar um app
 
 1. Crie `apps/<nome>/` (nome em minúsculas, sem espaços nem acentos).
 2. Coloque ali o código do app e os dados que ele lê.
-3. Copie `Dockerfile` e `.dockerignore` de um app existente.
+3. Copie `Dockerfile` e `.dockerignore` de um app do mesmo tipo.
 4. Liste em `packages.txt` os pacotes que o app usa.
 5. Faça commit e push na branch `main`. O Actions constrói só esse app.
 
