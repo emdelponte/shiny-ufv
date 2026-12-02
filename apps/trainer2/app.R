@@ -2,7 +2,6 @@ library(shiny)
 library(shinyMobile)
 library(ggplot2)
 library(DT)
-library(epiR)
 library(httr)
 library(jsonlite)
 library(dplyr)
@@ -11,6 +10,18 @@ library(openxlsx)
 
 # Helper operator
 `%||%` <- function(x, y) if (is.null(x)) y else x
+
+# Coeficiente de concordância de Lin (mesmo cálculo de epiR::epi.ccc,
+# com variâncias de divisor n). Implementado aqui para não carregar o
+# epiR, que traz sf/GDAL e pesa na memória e no tamanho da imagem.
+lin_ccc <- function(x, y) {
+  ok <- is.finite(x) & is.finite(y)
+  x <- x[ok]; y <- y[ok]
+  mx <- mean(x); my <- mean(y)
+  sx2 <- mean((x - mx)^2); sy2 <- mean((y - my)^2)
+  sxy <- mean((x - mx) * (y - my))
+  2 * sxy / (sx2 + sy2 + (mx - my)^2)
+}
 
 ui <- f7Page(
   title = "TraineR2 Mobile",
@@ -571,10 +582,9 @@ server <- function(input, output, session) {
 
     tryCatch(
       {
-        ccc <- epiR::epi.ccc(df$Estimate, df$Actual)
-        # Garantir que pegamos o valor escalar da estimativa
-        rho <- if (is.data.frame(ccc$rho.c)) ccc$rho.c$est[1] else ccc$rho.c[1]
-        val <- round(as.numeric(rho) * 100, 1)
+        rho <- lin_ccc(df$Estimate, df$Actual)
+        if (!is.finite(rho)) stop("CCC indefinido")
+        val <- round(rho * 100, 1)
         val <- max(0, val)
         cat("[Log] KPI Calculado:", val, "\n")
         div(class = "kpi-value", paste0(val, "%"))

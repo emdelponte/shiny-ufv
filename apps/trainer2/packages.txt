@@ -2,7 +2,6 @@
 shinyMobile
 ggplot2
 DT
-epiR
 httr
 jsonlite
 dplyr
