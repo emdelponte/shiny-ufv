@@ -1,8 +1,2 @@
-.Rproj.user
-.Rhistory
-.RData
-*.Rproj
-renv/library
-rsconnect
 .DS_Store
 **/.DS_Store
