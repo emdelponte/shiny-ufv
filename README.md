@@ -7,10 +7,9 @@ sozinho, sem precisar de Docker no seu computador.
 ```
 apps/
   trainer2/         TraineR2 (HTML + JS, servido por nginx)
-    app.R           (ou ui.R + server.R)
-    packages.txt    pacotes R, um por linha
-    Dockerfile
-    .dockerignore
+    www/            página, ícones, service worker
+    nginx.conf
+    Dockerfile      baixa as imagens de treino no build
 docker-compose.yaml arquivo para a DTI
 .github/workflows/build.yml
 ```
